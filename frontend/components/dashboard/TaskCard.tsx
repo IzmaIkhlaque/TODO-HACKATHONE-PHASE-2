@@ -1,18 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { Task } from "@/lib/api";
 
-export interface Task {
-  id: number;
-  title: string;
-  description?: string;
-  priority: "low" | "medium" | "high";
-  completed: boolean;
-  completion_date?: string | null;
-  tags: string[];
-  created_at: string;
-  updated_at: string;
-}
+export type { Task };
 
 interface TaskCardProps {
   task: Task;

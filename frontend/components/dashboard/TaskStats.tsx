@@ -1,10 +1,6 @@
 "use client";
 
-interface Task {
-  id: number;
-  completed: boolean;
-  priority: string;
-}
+import { Task } from "@/lib/api";
 
 interface TaskStatsProps {
   tasks: Task[];
