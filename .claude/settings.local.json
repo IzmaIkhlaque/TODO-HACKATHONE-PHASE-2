@@ -10,7 +10,8 @@
       "Bash(pip install:*)",
       "Bash(rm:*)",
       "Bash(git fetch:*)",
-      "Bash(python:*)"
+      "Bash(python:*)",
+      "Bash(git push:*)"
     ]
   }
 }

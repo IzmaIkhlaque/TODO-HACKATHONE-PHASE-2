@@ -49,13 +49,13 @@ def signup(
     # Generate JWT token
     token = auth_service.create_access_token(new_user.id)
 
-    # Set token in httpOnly cookie
+    # Set token in httpOnly cookie (cross-origin compatible)
     response.set_cookie(
         key="access_token",
         value=token,
         httponly=True,
-        secure=False,  # Set to True in production with HTTPS
-        samesite="lax",
+        secure=True,  # Required for SameSite=None
+        samesite="none",  # Allow cross-origin cookies
         max_age=24 * 60 * 60,  # 24 hours
     )
 
@@ -96,13 +96,13 @@ def login(
     # Generate JWT token
     token = auth_service.create_access_token(user.id)
 
-    # Set token in httpOnly cookie
+    # Set token in httpOnly cookie (cross-origin compatible)
     response.set_cookie(
         key="access_token",
         value=token,
         httponly=True,
-        secure=False,  # Set to True in production
-        samesite="lax",
+        secure=True,  # Required for SameSite=None
+        samesite="none",  # Allow cross-origin cookies
         max_age=24 * 60 * 60,
     )
 
@@ -117,7 +117,14 @@ def logout(response: Response = None):
     Args:
         response: HTTP response to clear cookies
     """
-    response.set_cookie(key="access_token", value="", max_age=0)
+    response.set_cookie(
+        key="access_token",
+        value="",
+        httponly=True,
+        secure=True,
+        samesite="none",
+        max_age=0,
+    )
     return None
 
 
