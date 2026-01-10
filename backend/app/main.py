@@ -42,27 +42,37 @@ app = FastAPI(
     redoc_url="/redoc",
 )
 
-# Configure rate limiter
+# Configure CORS - MUST be added before other middleware
+CORS_ORIGINS = os.getenv("CORS_ORIGINS", "http://localhost:3000").split(",")
+# Strip whitespace from origins
+CORS_ORIGINS = [origin.strip() for origin in CORS_ORIGINS]
+logger.info(f"Configured CORS origins: {CORS_ORIGINS}")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=CORS_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
+    allow_headers=["*"],
+    expose_headers=["*"],
+)
+
+# Configure rate limiter (after CORS so preflight isn't rate limited)
 limiter = Limiter(key_func=get_remote_address)
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 app.add_middleware(SlowAPIMiddleware)
 
-# Configure CORS
-CORS_ORIGINS = os.getenv("CORS_ORIGINS", "http://localhost:3000").split(",")
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=CORS_ORIGINS,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
 
-
-# Security headers middleware
+# Security headers middleware - skip for OPTIONS preflight requests
 @app.middleware("http")
 async def add_security_headers(request: Request, call_next):
     """Add security headers to all responses."""
+    # Let OPTIONS requests pass through quickly for CORS preflight
+    if request.method == "OPTIONS":
+        response = await call_next(request)
+        return response
+
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
