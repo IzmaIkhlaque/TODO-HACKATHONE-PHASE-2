@@ -6,10 +6,9 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
-from slowapi.middleware import SlowAPIMiddleware
 from slowapi.util import get_remote_address
 
 from app.config.database import init_db
@@ -42,44 +41,48 @@ app = FastAPI(
     redoc_url="/redoc",
 )
 
-# Configure CORS - MUST be added before other middleware
-CORS_ORIGINS = os.getenv("CORS_ORIGINS", "http://localhost:3000").split(",")
-# Strip whitespace from origins
-CORS_ORIGINS = [origin.strip() for origin in CORS_ORIGINS]
-logger.info(f"Configured CORS origins: {CORS_ORIGINS}")
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=CORS_ORIGINS,
-    allow_credentials=True,
-    allow_methods=["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
-    allow_headers=["*"],
-    expose_headers=["*"],
-)
-
-# Configure rate limiter (after CORS so preflight isn't rate limited)
+# Configure rate limiter (applied per-route, not as middleware)
 limiter = Limiter(key_func=get_remote_address)
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
-app.add_middleware(SlowAPIMiddleware)
+
+# Get CORS origins from environment
+CORS_ORIGINS = os.getenv("CORS_ORIGINS", "http://localhost:3000").split(",")
+CORS_ORIGINS = [origin.strip() for origin in CORS_ORIGINS]
+logger.info(f"Configured CORS origins: {CORS_ORIGINS}")
 
 
-# Security headers middleware - skip for OPTIONS preflight requests
+# Custom CORS middleware that handles preflight FIRST before anything else
 @app.middleware("http")
-async def add_security_headers(request: Request, call_next):
-    """Add security headers to all responses."""
-    # Let OPTIONS requests pass through quickly for CORS preflight
+async def cors_handler(request: Request, call_next):
+    """Handle CORS preflight and add headers to all responses."""
+    origin = request.headers.get("origin")
+
+    # Handle preflight OPTIONS requests immediately
     if request.method == "OPTIONS":
-        response = await call_next(request)
+        response = Response(status_code=200)
+        if origin in CORS_ORIGINS or "*" in CORS_ORIGINS:
+            response.headers["Access-Control-Allow-Origin"] = origin or "*"
+            response.headers["Access-Control-Allow-Credentials"] = "true"
+            response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, PATCH, OPTIONS"
+            response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization, Cookie, X-Requested-With"
+            response.headers["Access-Control-Max-Age"] = "600"
         return response
 
+    # Process the actual request
     response = await call_next(request)
+
+    # Add CORS headers to response
+    if origin in CORS_ORIGINS or "*" in CORS_ORIGINS:
+        response.headers["Access-Control-Allow-Origin"] = origin or "*"
+        response.headers["Access-Control-Allow-Credentials"] = "true"
+
+    # Add security headers (skip for preflight which is handled above)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["X-XSS-Protection"] = "1; mode=block"
-    response.headers["Strict-Transport-Security"] = (
-        "max-age=31536000; includeSubDomains"
-    )
+    response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+
     return response
 
 
