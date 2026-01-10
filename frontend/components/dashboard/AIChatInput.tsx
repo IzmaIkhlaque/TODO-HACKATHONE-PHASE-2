@@ -88,7 +88,7 @@ export default function AIChatInput({ onTaskCreated }: AIChatInputProps) {
                 Type a task in natural language...
               </p>
               <p className="text-xs text-gray-600">
-                e.g., "Buy groceries tomorrow, high priority"
+                e.g., &quot;Buy groceries tomorrow, high priority&quot;
               </p>
             </div>
             <svg
@@ -203,7 +203,7 @@ export default function AIChatInput({ onTaskCreated }: AIChatInputProps) {
                   Describe your task naturally
                 </p>
                 <p className="text-gray-600 text-xs mt-1">
-                  I'll extract title, priority, tags, and more
+                  I&apos;ll extract title, priority, tags, and more
                 </p>
               </div>
             )}

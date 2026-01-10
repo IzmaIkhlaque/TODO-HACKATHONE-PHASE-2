@@ -38,7 +38,7 @@ export default function EmptyState({
 
         {/* Description */}
         <p className="text-gray-400 mb-8 max-w-md">
-          You haven't created any tasks yet. Get started by adding your first
+          You haven&apos;t created any tasks yet. Get started by adding your first
           task and take control of your productivity!
         </p>
 
@@ -157,7 +157,7 @@ export default function EmptyState({
 
       {/* Description */}
       <p className="text-gray-400 mb-6 max-w-md">
-        We couldn't find any tasks matching your current filters. Try adjusting
+        We couldn&apos;t find any tasks matching your current filters. Try adjusting
         your search or filters.
       </p>
 

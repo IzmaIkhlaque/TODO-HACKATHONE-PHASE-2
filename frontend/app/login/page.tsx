@@ -140,7 +140,7 @@ export default function LoginPage() {
 
           {/* Sign Up Link */}
           <p className="text-center text-gray-400">
-            Don't have an account?{" "}
+            Don&apos;t have an account?{" "}
             <Link
               href="/signup"
               className="text-obsidian-violet-light hover:text-obsidian-violet-primary transition-colors font-medium"

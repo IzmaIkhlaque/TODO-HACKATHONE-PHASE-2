@@ -251,7 +251,7 @@ export default function TaskCard({
               </div>
               <h3 className="text-xl font-bold text-white mb-2">Delete Task</h3>
               <p className="text-gray-400 mb-6">
-                Are you sure you want to delete "{task.title}"? This action
+                Are you sure you want to delete &quot;{task.title}&quot;? This action
                 cannot be undone.
               </p>
               <div className="flex gap-3">
